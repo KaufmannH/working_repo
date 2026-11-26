@@ -14,9 +14,9 @@ library(Matrix)
 # ---------------------------------------------------
 
 # spleen from new runs
-results_obj <- readRDS('/home/hkaufm49/analyses/Regnoise_vs2/data/processed/results_2026_07_13_part3/bundles/Spleen_3m_female.rds')
-so <- readRDS("/home/hkaufm49/analyses/Regnoise_vs2/data/processed/results_2026_07_13_part3/seurat_objects/Spleen_3m_female.rds")
-bs_df <- read_parquet('/home/hkaufm49/analyses/Regnoise_vs2/data/processed/results_2026_07_13_part3/bootstrap/Spleen_3m_female.parquet')  |> as_tibble()
+results_obj <- readRDS('/home/hkaufm49/analyses/Regnoise_vs2/data/processed/results_2026_08_012_spleen/bundles/Spleen_3m_female.rds')
+so <- readRDS("/home/hkaufm49/analyses/Regnoise_vs2/data/processed/results_2026_08_012_spleen/seurat_objects/Spleen_3m_female.rds")
+bs_df <- read_parquet('/home/hkaufm49/analyses/Regnoise_vs2/data/processed/results_2026_08_012_spleen/bootstrap/Spleen_3m_female.parquet')  |> as_tibble()
 
 
 # unit info 
@@ -180,8 +180,38 @@ ggsave('droplet/plots/regnoise_vs2/hvg_lvg_cutoffs.png', plot_resvar, width = 17
 
 
 
+# 4. Cell cycle scoring
+  
+s.genes.mouse   <- str_to_title(cc.genes.updated.2019$s.genes)
+g2m.genes.mouse <- str_to_title(cc.genes.updated.2019$g2m.genes)
 
-# 4. Save for downstream analyses
+so <- CellCycleScoring(
+  so,
+  s.features   = s.genes.mouse,
+  g2m.features = g2m.genes.mouse,
+  assay        = "SCT",
+  set.ident    = FALSE)
+
+phase_df <- so@meta.data |>
+  dplyr::count(seurat_clusters, Phase) |>
+  dplyr::group_by(seurat_clusters) |>
+  dplyr::mutate(pct = n / sum(n) * 100) |>
+  dplyr::ungroup()
+
+
+plot_cc <- ggplot(phase_df, aes(x = seurat_clusters, y = pct, fill = Phase)) +
+  geom_col(position = "stack") +
+  scale_fill_manual(values = c("G1" = "#8da0cb", "S" = "#fc8d62", "G2M" = "#66c2a5")) +
+  labs(x = "Cluster", y = "% of cells", fill = "Phase",
+       title = "Cell cycle phase distribution by cluster") +
+  theme_classic(base_size = 20)
+
+ggsave('working_repo/ImmuneNoise/droplet/plots/regnoise_vs2/cell_cycle_dist_3m_female.png', plot_cc, width = 17, height = 10)
+
+
+
+
+# 5. Save for downstream analyses
 # ---------------------------------------------------
 
 write_tsv(assembled_tagged_df, 'droplet/data/assembled_df_annotated.tsv')

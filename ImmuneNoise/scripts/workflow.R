@@ -46,34 +46,24 @@ source("ImmuneNoise/scripts/src/compare_technologies.R")
 
 # 1. DROPLET 
 
-#test
-d <- read_csv("ImmuneNoise/droplet/data/df_main_filtered.csv")
-m <- read_tsv("ImmuneNoise/droplet/droplet_raw_data/full_results_10_22.tsv")
-m
-
-# what genes still have super low var
-low_resvar_genes <- m |>
-    filter(res_var == 0) |>
-    select(gene, cluster_id, res_var, gmean) 
-low_resvar_genes
-
-
 
 # load functions
 source('ImmuneNoise/scripts/src/assemble_additional_spleen.R')
 source("ImmuneNoise/scripts/src/load_gene_sets.R")
 source("ImmuneNoise/scripts/src/stratification.R")
 #basic_df_droplet <- assemble_TMS_df_droplet(write = TRUE)
-df_main_all <- read.csv(paste0('ImmuneNoise/droplet/data/combined_data.csv'))
+df_main_all <- readRDS(paste0('ImmuneNoise/droplet/data/combined_data.rds'))
 unique(df_main_all$cell_type)
 
+
 # takes saved dfs and adds gene sets etc. 
-selected_cell_type_list <- c( 'NKT','NK')
+selected_cell_type_list <- c('NKT','NK')
 selected_cell_type_list <- c('epithelial_basal', 'endothelial', 'fibroblast', 'epithelial', 'epithelial_luminal', 'epithelial_bile_duct')
-selected_cell_type_list <- c( 'macrophage','myeloid', 'monocyte', 'dc' )
+selected_cell_type_list <- c('macrophage','myeloid', 'monocyte', 'dc' )
+selected_cell_type_list <- c('macrophage', 'alveolar_macrophage')
 df_main_filtered <- load_filter_og_df(data_source = "droplet", selected_cell_type_list = selected_cell_type_list) #tissue_selection = 'Spleen'
-
-
+#  version 2 filtering already done: 
+saveRDS(df_main_all, file = paste0("ImmuneNoise/droplet/data/df_main_filtered.rds"))
 
 
 # tag genes in which gene sets they are a part of
@@ -106,7 +96,7 @@ df_ribo <- tag_ribozyme_genes(df_lncrna)
 
 # cleaning, renmaing etc. 
 #report_genes_percluster <- genes_per_cluster(df_autoimmune)
-no_na <- set_NA_false(df_ribo) # or oocyte
+no_na <- set_NA_false(df_control) # or oocyte
 prep <- set_gene_variability(no_na)
 renamed <- rename_cluster_id(prep)
 renamed_df <- rename_gene_sets(renamed)$df
@@ -119,7 +109,7 @@ strat_df <- stratify_df(data_source = "droplet", cell_type_selection = NULL) # R
 strat_df <- readRDS("ImmuneNoise/droplet/data/strat_df.rds")
 
 subsampled_strat_df <- readRDS("droplet/data/strat_subsampled_df.rds")
-unique(strat_df$cell_type)
+
 
 # expression bins
 e <- plot_expression_bins(strat_df, "droplet")
@@ -154,8 +144,10 @@ variability_df <- calc_variability_direction(master_entropy_df, "droplet")
 heatmap_entropy_bins(master_entropy_df, "droplet")
 
 
-
-
+test <- strat_df |>
+   group_by(cluster_id) |>
+   count()
+test
 
 
 

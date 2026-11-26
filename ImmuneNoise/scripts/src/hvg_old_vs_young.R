@@ -5,7 +5,7 @@ library(readr)
 library(dplyr)
 library(dplyr)
 library(ggplot2)
-library(readr)
+library(readr) 
 library(stringr)
 library(tidyr) 
 library(purrr)
@@ -16,9 +16,9 @@ library(patchwork)
 
 
 # TF mouse list (from le_network decoupler)
-tf_list <- read_lines('droplet/data/mouse_tfs_decoupler.txt')
-female_3m <- read_tsv('droplet/data/assembled_df_annotated.tsv')
-spleen_full <- read_tsv('droplet/data/assembled_df_annotated_spleen_full.tsv')
+tf_list <- read_lines('ImmuneNoise/droplet/data/mouse_tfs_decoupler.txt')
+female_3m <- read_tsv('ImmuneNoise/droplet/data/assembled_df_annotated.tsv')
+spleen_full <- read_tsv('ImmuneNoise/droplet/data/assembled_df_annotated_spleen_full.tsv')
 
 
 
@@ -190,7 +190,7 @@ plot_trajectory <- (p_young | p_shared | p_old) +
   scale_y_continuous(limits = c(0, max(plot_df$fold_enrichment)))
 
 
-ggsave("droplet/plots/regnoise_vs2/ora_time.png", plot = plot_trajectory, width = 20, height = 10, dpi = 300)
+ggsave("ImmuneNoise/droplet/plots/regnoise_vs2/ora_time.png", plot = plot_trajectory, width = 20, height = 10, dpi = 300)
 
 
 
@@ -270,7 +270,7 @@ for (old_age in old_age_groups){
     labs(x = "Mean expression", y = "Count", fill = "Age group") +
     theme_classic()
 
-  ggsave("droplet/plots/regnoise_vs2/histogram_hvg_comparison.png", plot = plot, width = 8, height = 5, dpi = 300)
+  ggsave("ImmuneNoise/droplet/plots/regnoise_vs2/histogram_hvg_comparison.png", plot = plot, width = 8, height = 5, dpi = 300)
 
 
 
@@ -324,7 +324,7 @@ for (old_age in old_age_groups){
   hvg_class_df
 
 
-  write_tsv(hvg_class_df, 'droplet/data/spleen_youg_vs_old.tsv')
+  write_tsv(hvg_class_df, 'ImmuneNoise/droplet/data/spleen_youg_vs_old.tsv')
 
 
 
@@ -336,7 +336,7 @@ for (old_age in old_age_groups){
   #  ORA reactome
   # ---------------------------------------------------
 
-  hvg_class_df <- read_tsv('droplet/data/spleen_youg_vs_old.tsv')
+  hvg_class_df <- read_tsv('ImmuneNoise/droplet/data/spleen_youg_vs_old.tsv')
 
   universe_pool <- spleen_age |>
     filter(str_detect(cluster, regex("macrophage", ignore_case = TRUE))) |>
@@ -422,7 +422,7 @@ for (old_age in old_age_groups){
 combined_plot <- plot18m + plot21m + plot24m + plot30m
 
 
-ggsave(paste0("droplet/plots/regnoise_vs2/ora_reactome_dotplot.png"), combined_plot, width = 20, height = 15)
+ggsave(paste0("ImmuneNoise/droplet/plots/regnoise_vs2/ora_reactome_dotplot.png"), combined_plot, width = 20, height = 15)
 
 
 

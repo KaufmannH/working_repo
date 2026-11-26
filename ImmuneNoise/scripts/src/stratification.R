@@ -532,6 +532,7 @@ gene_set_proportions_compact <- function(df, data_source) {
 
 gene_set_proportions_big_groups <- function(df, data_source) {
 
+
   gene_set_order <- names(df)[grepl(" gene$", names(df))]
 
 counts_df <- df |>
@@ -550,7 +551,7 @@ counts_df <- df |>
 
 # 4 colors
 col_vec <- c(
-  "HVG"            = "#B45E82",
+  "HVG"            = "#8b0000",  # B45E82
   "Intermediate"   = "#A2C759",
   "Not expressed"  = "#D9D9D9",
   "LVG"            = "#84BFE5")

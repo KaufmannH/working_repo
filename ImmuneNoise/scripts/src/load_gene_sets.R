@@ -4,7 +4,7 @@
 
 load_filter_og_df <- function(data_source, tissue_selection = NULL, selected_cell_type_list) {
 
-  df_main_all <- read.csv(paste0('ImmuneNoise/', data_source, "/data/combined_data.csv"))
+  df_main_all <- read.csv(paste0('ImmuneNoise/', data_source, "/data/combined_data.rds"))
 
   # get lists of existing immune cell types
   if (data_source == "facs") {
@@ -119,7 +119,7 @@ tag_hk_genes <- function(data_source) {
  if (data_source == "facs") {
   df <- read.csv(paste0("ImmuneNoise/", data_source, "/data/df_main_filtered.csv"))
  } else if (data_source == "droplet") {
-    df <- read.csv(paste0("ImmuneNoise/", data_source, "/data/df_main_filtered.csv"))
+    df <- readRDS(paste0("ImmuneNoise/", data_source, "/data/df_main_filtered.rds"))
  }
   else if (data_source == "pansci") {
     df <- read.csv(paste0("ImmuneNoise/", data_source, "/data/df_main_filtered.csv"))
@@ -517,6 +517,31 @@ tag_mac_immune_response <- function(df) {
   return(df) 
 
 }
+
+
+add_function <- function(){
+# source the gene sets for enrichment of the combined network
+
+lps_df <- read_excel("ImmuneNoise/reference_gene_sets/Bhatt_2012_data.xlsx")
+colnames(lps_df)[colnames(lps_df) %in% c("Probe...1", "Probe...2", "Promoter Class", "...4")] <- c("gene", "gene_id", "promoter_class", "group")
+lps_df_early <- lps_df |> filter(group <= 5)
+lps_df_late <- lps_df |> filter(group > 5)
+lps_gene_list_early <- lps_df_early |> pull(gene)
+lps_gene_list_late <- lps_df_late |> pull(gene)
+
+writeLines(lps_gene_list_late, "ImmuneNoise/reference_gene_sets/lps_late_genes.txt")
+writeLines(lps_gene_list_late, "ImmuneNoise/reference_gene_sets/lps_late_genes.txt")
+
+
+cytokine_df <- read.csv("ImmuneNoise/reference_gene_sets/InnateDB_cytokine_signalling.csv")
+cytokine_gene_list <- cytokine_df |>
+  pull(name) |>
+  unique()
+
+writeLines(cytokine_gene_list, "ImmuneNoise/reference_gene_sets/cytokine_genes.txt")
+
+}
+
 
 
 # load LPS stimulated genes in monocytes

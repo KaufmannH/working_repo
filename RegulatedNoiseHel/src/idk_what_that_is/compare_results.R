@@ -6,12 +6,12 @@ library(patchwork)
 library(scales)
 
 
-source('src/FunctionLibHel.R')
-source('src/FunctionLib_fast.R')
+source('/home/hkaufm49/analyses/NoiseControlCenter/RegulatedNoiseJoint/src/FunctionLibHel.R')
+source('/home/hkaufm49/analyses/NoiseControlCenter/RegulatedNoiseJoint/src/FunctionLib_fast.R')
 
-out_path <- "data/comparison/reproduced_fast"
-old_data_path <- "data/processed/original_version"
-new_data_path <- "data/processed/reproduced_fast" 
+out_path <- "/home/hkaufm49/analyses/working_repo/RegulatedNoiseHel/data/comparison/clip_etc"
+old_data_path <- "/home/hkaufm49/analyses/NoiseControlCenter/RegulatedNoiseJoint/data/processed/spleen_og_3m"
+new_data_path <- "/home/hkaufm49/analyses/NoiseControlCenter/RegulatedNoiseJoint/data/processed/spleen_percent_3m" #spleen_percent_3m
 new_data_path
 
 
@@ -27,6 +27,134 @@ old_spleen
 reproduced_spleen_blank <- merge_processed_seurat_objects(paste0(new_data_path, "/seurat_objects"))
 reproduced_spleen <- add_resvar_to_seurat_object(reproduced_spleen_blank, paste0(new_data_path,"/res_var_tables"))
 reproduced_spleen
+
+
+
+
+# quick: remove
+
+paths <- list(
+    og      = "/home/hkaufm49/analyses/NoiseControlCenter/RegulatedNoiseJoint/data/processed/spleen_og_3m",
+    no_clip    = "/home/hkaufm49/analyses/NoiseControlCenter/RegulatedNoiseJoint/data/processed/spleen_clip_3m",
+    percent_cutoff = "/home/hkaufm49/analyses/NoiseControlCenter/RegulatedNoiseJoint/data/processed/spleen_percent_3m"
+)
+
+load_resvar <- function(base_path, source_label) {
+    files_rv <- list.files(paste0(base_path, "/res_var_tables"), pattern = "\\.rds$", full.names = TRUE)
+    ids_rv <- sub("^.*_(\\d+m_(male|female)).*$", "\\1", basename(files_rv))
+    dplyr::bind_rows(Map(\(f, id) dplyr::mutate(readRDS(f), age_sex = id), files_rv, ids_rv)) |>
+        dplyr::mutate(source = source_label)
+}
+
+library(scales)
+
+
+combined_df <- dplyr::bind_rows(
+    Map(load_resvar, paths, names(paths))
+)
+
+og_filtered <- combined_df |>
+    dplyr::filter(source == "og", gmean > 0.01) |>
+    dplyr::mutate(source = "gmean_cutoff")
+
+combined_df_4 <- dplyr::bind_rows(combined_df, og_filtered)
+
+combined_df_4 <- combined_df_4 |>
+    dplyr::mutate(source = factor(source, levels = c("og", "no_clip", "percent_cutoff", "gmean_cutoff")))
+
+source_colors <- c(
+    og              = "#04A6FF",
+    no_clip            = "#009E73", 
+    percent_cutoff         = "#65B101",
+    gmean_cutoff = "#873257"
+)
+
+p <- ggplot(combined_df_4, aes(x = res_var, fill = source, color = source)) +
+    geom_histogram(position = "identity", alpha = 0.6, bins = 80) +
+    scale_x_log10(
+        labels = label_log(),
+        breaks = trans_breaks("log10", function(x) 10^x),
+        limits = c(NA, 1000)
+    ) +
+    scale_fill_manual(values = source_colors) +
+    scale_color_manual(values = source_colors) +
+    facet_wrap(~ source, ncol = 1, strip.position = "right") +
+    labs(x = "Residual variance", y = "Count") +
+    theme_classic(base_size = 20) +
+    theme(
+        axis.title    = element_text(size = 20),
+        axis.text     = element_text(size = 18),
+        strip.text.y  = element_text(size = 16, angle = 0),
+        strip.background = element_blank(),
+        legend.position = "none",
+        panel.spacing.y = unit(0.2, "lines")
+    )
+
+ggsave("/home/hkaufm49/analyses/working_repo/RegulatedNoiseHel/data/comparison/clip_etc/resvar_histogram_comparison.png",
+       p, width = 10, height = 8)
+
+
+
+
+
+files <- list.files(paste0(old_data_path, "/seurat_objects"), pattern = "\\.rds$", full.names = TRUE)
+old_spleen_blank <- readRDS(files[1])
+id <- sub("^.*_(\\d+m_(male|female)).*$", "\\1", basename(files[1]))
+old_spleen_blank <- RenameCells(old_spleen_blank, add.cell.id = id)
+old_spleen_blank$age_sex <- sapply(strsplit(colnames(old_spleen_blank), "_"), `[`, 1)
+
+# add resvar
+files_rv <- list.files(paste0(old_data_path, "/res_var_tables"), pattern = "\\.rds$", full.names = TRUE)
+ids_rv <- sub("^.*_(\\d+m_(male|female)).*$", "\\1", basename(files_rv))
+old_spleen_blank@misc$resvar_table <- dplyr::bind_rows(
+    Map(\(f, id) dplyr::mutate(readRDS(f), age_sex = id), files_rv, ids_rv)
+)
+
+old_spleen <- old_spleen_blank
+old_spleen
+
+
+files <- list.files(paste0(new_data_path, "/seurat_objects"), pattern = "\\.rds$", full.names = TRUE)
+new_spleen_blank <- readRDS(files[1])
+id <- sub("^.*_(\\d+m_(male|female)).*$", "\\1", basename(files[1]))
+new_spleen_blank <- RenameCells(new_spleen_blank, add.cell.id = id)
+new_spleen_blank$age_sex <- sapply(strsplit(colnames(new_spleen_blank), "_"), `[`, 1)
+
+# add resvar
+files_rv <- list.files(paste0(new_data_path, "/res_var_tables"), pattern = "\\.rds$", full.names = TRUE)
+ids_rv <- sub("^.*_(\\d+m_(male|female)).*$", "\\1", basename(files_rv))
+new_spleen_blank@misc$resvar_table <- dplyr::bind_rows(
+    Map(\(f, id) dplyr::mutate(readRDS(f), age_sex = id), files_rv, ids_rv)
+)
+
+reproduced_spleen <- new_spleen_blank
+reproduced_spleen
+
+# plot the correlation of mean and var
+
+
+plot_df <- reproduced_spleen@misc$resvar_table
+
+p <- ggplot(plot_df, aes(x = gmean, y = res_var, color = cluster)) +
+    geom_point(alpha = 0.3) +
+    #scale_x_log10() +
+    scale_y_log10(
+        labels = label_log(),
+        breaks = scales::trans_breaks("log10", function(x) 10^x)) +
+    labs(x = "gmean", y = "Residual variance", color = "Cluster") +
+    theme_classic(base_size = 20) +
+    theme(
+        axis.title  = element_text(size = 20),
+        axis.text   = element_text(size = 20),
+        legend.title= element_text(size = 20),
+        legend.text = element_text(size = 16)
+    )
+
+ggsave('/home/hkaufm49/analyses/working_repo/RegulatedNoiseHel/data/comparison/gene_perc_threshold/spleen_percent.png', p, width = 12, height = 10)
+
+
+# _______
+
 
 
 # 2. Comparing the original/old spleen object generated by stephan with my reproduced and updated versions

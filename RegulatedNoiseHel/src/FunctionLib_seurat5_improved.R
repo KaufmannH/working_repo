@@ -121,14 +121,6 @@ AssignUnstableCellFlag <- function(so){
   
 }
 
-# =============================================================================
-# Seurat 5 compatible res_var functions (standard matrix, no BPCells)
-# Matches the Seurat4 OG structure: uses sctransform::get_residual_var()
-# on raw counts for both res_var_subset and bootstrap.
-# Requires: Seurat, SeuratObject, sctransform, Matrix, tibble, dplyr,
-#           foreach, doParallel, doRNG
-# =============================================================================
-
 
 # -----------------------------------------------------------------------------
 # Helper: reconstruct a vst-like list from a Seurat5 SCTModel
